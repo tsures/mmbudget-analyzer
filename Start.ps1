@@ -1,50 +1,27 @@
-param([switch]$Preview)
-
-$ErrorActionPreference = 'Continue'
-Set-Location -LiteralPath $PSScriptRoot -ErrorAction Stop
-
-$venv = Join-Path $PSScriptRoot '.venv\Scripts\python.exe'
-
-if (-not (Test-Path -LiteralPath $venv)) {
-    if (Get-Command py -ErrorAction SilentlyContinue) {
-        & py -3 -m venv .venv
-    } else {
-        & python -m venv .venv
+$ErrorActionPreference = 'Stop'
+Push-Location -LiteralPath $PSScriptRoot
+try {
+    if (-not (Get-Command node.exe -ErrorAction SilentlyContinue)) {
+        throw 'Node.js 22.13+ is required.'
     }
-
-    if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $venv)) {
-        throw 'Python virtual environment creation failed.'
-    }
-}
-
-Write-Host 'Installing Python dependencies...' -ForegroundColor Cyan
-& $venv -m pip --disable-pip-version-check install -r requirements.txt
-if ($LASTEXITCODE -ne 0) {
-    throw "Python dependencies installation failed. Exit code: $LASTEXITCODE"
-}
-
-if (-not $Preview) {
     if (-not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) {
-        throw 'Node.js 22.12+ is required. Install Node.js or use -Preview for local UI evaluation only.'
+        throw 'npm.cmd was not found.'
     }
-
-    Write-Host 'Installing npm dependencies...' -ForegroundColor Cyan
-    & npm.cmd install
-    if ($LASTEXITCODE -ne 0) {
-        throw "npm install failed. Exit code: $LASTEXITCODE"
+    $env:NO_COLOR = '1'
+    $env:FORCE_COLOR = '0'
+    # cmd.exe merges native stderr into stdout before PowerShell receives it.
+    # Keep actual exit codes and error text visible (including in PowerShell ISE).
+    $ErrorActionPreference = 'Continue'
+    if (-not (Test-Path -LiteralPath 'node_modules/vite/bin/vite.js')) {
+        Write-Host 'Installing frontend dependencies...' -ForegroundColor Cyan
+        & $env:ComSpec /d /c 'npm.cmd --loglevel=error --color=false install 2>&1'
+        if ($LASTEXITCODE -ne 0) { throw "npm install failed: $LASTEXITCODE" }
     }
-
-    Write-Host 'Building React application...' -ForegroundColor Cyan
-    & npm.cmd run build
-    if ($LASTEXITCODE -ne 0) {
-        throw "React build failed. Exit code: $LASTEXITCODE"
-    }
-} else {
-    Write-Warning 'Preview only: if no modern bundle exists, the legacy local React runtime will be used.'
+    Write-Host 'Starting http://127.0.0.1:5173' -ForegroundColor Green
+    Write-Host 'Press Ctrl+C to stop the development server.'
+    & $env:ComSpec /d /c 'node.exe "node_modules\vite\bin\vite.js" --host 127.0.0.1 --port 5173 --strictPort --open 2>&1'
+    if ($LASTEXITCODE -ne 0) { throw "Vite exited with code $LASTEXITCODE" }
 }
-
-Write-Host 'Starting Personal Finance Intelligence...' -ForegroundColor Green
-& $venv server.py
-if ($LASTEXITCODE -ne 0) {
-    throw "Server failed. Exit code: $LASTEXITCODE"
+finally {
+    Pop-Location
 }

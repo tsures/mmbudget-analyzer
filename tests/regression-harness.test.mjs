@@ -1,0 +1,7 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {auditReports,referenceList,compareSnapshots,equal} from '../src/regression.js';
+const report=(id)=>({id,filename:id+'.pdf',type:'ledger',label:'Synthetic',pages:1,transactions:[],receipts:[],balances:[],checks:[],issues:[],range:['','']});
+test('extra reports and rejected input do not suppress reference analytics',()=>{const a=report('a'),b=report('b');const v=auditReports([a],[a,b],[{filename:'invalid.pdf',error:'bad'}]);assert.equal(v.referenceComplete,true);assert.equal(v.extras.length,1);assert.equal(v.analytics.scope,'all-reference-reports');assert.equal(v.analytics.ok,true);assert.equal(v.dataChecks.find(c=>c.key==='all-selected-inputs-accepted').ok,false)});
+test('missing report produces explicitly partial analytics',()=>{const a=report('a'),b=report('b');const v=auditReports([a,b],[a]);assert.equal(v.referenceComplete,false);assert.equal(v.rawParity,false);assert.equal(v.analytics.scope,'matched-subset-only');assert.deepEqual(v.missing,['b.pdf'])});
+test('missing reference never creates a pass',()=>{const v=auditReports(null,[report('a')]);assert.equal(v.referenceComplete,false);assert.equal(v.strictFinancialParity,false);assert.equal(v.analytics,null)});
+test('comparison notices a one-agora error and ignores object insertion order',()=>{assert.equal(compareSnapshots({expense:100},{expense:101})[0].ok,false);assert.ok(equal({a:1,b:2},{b:2,a:1}));assert.throws(()=>referenceList([report('a'),report('a')]))});

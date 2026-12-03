@@ -1,6 +1,27 @@
 {
-  "name":"personal-finance-intelligence", "version":"1.0.0", "private":true, "type":"module",
-  "scripts":{"dev":"vite --host 127.0.0.1","build":"vite build","test":"node --test tests/engine.test.mjs"},
-  "dependencies":{"react":"^19.2.0","react-dom":"^19.2.0"},
-  "devDependencies":{"vite":"^7.0.0"}
+  "name": "personal-finance-intelligence",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "postinstall": "node scripts/copy-assets.mjs",
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "regression": "node --experimental-strip-types scripts/run-regression.mjs",
+    "test:parser": "node --experimental-strip-types --test tests/parser.test.mjs tests/regression-harness.test.mjs"
+  },
+  "dependencies": {
+    "pdfjs-dist": "5.7.284",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0",
+    "typescript": "^5.8.3"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
 }

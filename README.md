@@ -1,209 +1,80 @@
-# Personal Finance Intelligence
+# Personal Finance Intelligence — Browser Edition (2.0 integration)
 
-**A Hebrew-first, local-first platform for personal financial analytics and budget management.**
+A Hebrew-first, RTL personal finance dashboard. This integration replaces the Python HTTP API and SQLite database with the verified v4 parser/financial engine and native IndexedDB. The original six-screen React interface and existing business rules are retained. No financial data, PDF fixtures, database files or reference datasets are distributed with this repository.
 
-![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
-![SQLite](https://img.shields.io/badge/SQLite-Local%20storage-003B57?logo=sqlite)
-![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)
-![Privacy](https://img.shields.io/badge/Privacy-Local%20processing-16876A)
+**Status: integration candidate, not production-approved.**
 
-Personal Finance Intelligence (תובנה) transforms raw financial PDF reports into interactive dashboards, meaningful spending insights, and practical budget tracking. It combines business-intelligence-style analytics with a responsive personal banking interface, without sending financial records to an external service.
+## Start locally (Windows)
 
-The application is designed for Israeli households, with a fully Hebrew, right-to-left interface, Israeli shekel (₪) formatting, and local date conventions.
-
-## Features
-
-| Module | Capabilities |
-| --- | --- |
-| Executive dashboard | Income, expenses, reported balances, monthly trends, spending averages, and transaction-level drill-downs |
-| Advanced analytics | Interactive charts, spending distribution, month-over-month comparisons, heatmaps, Pareto analysis, cash flow, and historical forecasts |
-| Financial intelligence | Explainable, rule-based insights, spending anomalies, recurring payment patterns, and expense concentration |
-| Transaction explorer | Search, filters, sorting, pagination, source traceability, and CSV export |
-| Budget management | Monthly category budgets and spending utilization tracking |
-| Intelligent PDF import | Multiple files, drag-and-drop, report detection, column-aware extraction, normalization, and validation |
-| Data quality | Duplicate detection, overlapping report handling, reconciliation against printed totals, and explicit processing issues |
-
-## Supported report formats
-
-The import engine supports the supplied One ERP / Crystal Reports budget and purchase report layouts:
-
-- Personal budget and private savings statements (תקציב אישי וחיסכון פרטי).
-- General store purchase reports (כלבו).
-- Grocery purchase reports (מרכולית).
-- Dining-room purchase reports (חדר אוכל).
-- Pub purchase reports (פאב).
-
-The parser detects supported layouts from their contents rather than relying on filenames. It preserves report provenance, document references, dates, amounts, and item-level information where available. Text-based PDFs are supported; scanned PDFs, arbitrary bank statements, CSV and Excel imports require additional adapters.
-
-## Financial data integrity
-
-Accurate accounting is central to the application:
-
-- Ledger entries and itemized purchase records are maintained as separate analytical layers to prevent double-counting aggregated charges and their underlying purchases.
-- Monetary calculations use integer agorot to avoid floating-point rounding errors in stored amounts.
-- Opening and closing balances are treated as account snapshots, not income or expenses.
-- Internal transfers, refunds, savings movements, and cash withdrawals are distinguished from ordinary spending where the source data permits.
-- Exact file duplicates are detected using SHA-256. Conflicting overlapping account periods or receipts are flagged for review.
-- Legitimate repeated line items within a receipt are preserved.
-- Extracted records are checked against the source report totals; discrepancies are reported rather than silently adjusted.
-- Missing data is not fabricated. Forecasts and recurring-payment estimates are identified as analytical estimates, not confirmed future obligations.
-
-## Technology stack
-
-| Layer | Technology |
-| --- | --- |
-| Frontend | React 19, JavaScript, Vite 7, CSS, SVG charts |
-| Backend | Python HTTP server and local JSON API |
-| PDF extraction | PyMuPDF |
-| Database | SQLite |
-| Budget preferences | Browser localStorage |
-| Startup | PowerShell |
-| Testing | Node.js test runner and Python unittest |
-
-## Architecture
-
-```mermaid
-flowchart TD
-    A[Financial PDF reports] --> B[PDF import and validation]
-    B --> C[Normalized report data]
-    C --> D[(Local SQLite database)]
-    D --> E[Local HTTP API]
-    E --> F[Financial analytics engine]
-    F --> G[React dashboard]
-    G --> H[Transaction explorer and insights]
-    G --> I[Budget management]
-```
-
-## Getting started
-
-### Prerequisites
-
-- Windows and PowerShell (for the startup script)
-- Python 3.10 or later; Python 3.12 is a recommended baseline
-- Node.js 22.12 or later, and npm
-- Internet access for initial dependency installation
-
-### Run locally on Windows
-
-Clone the repository or download its source code, open PowerShell in the project directory, and run:
+Requirements: Node.js 22.13+ (Node 24 is supported by the development toolchain requirements), npm, and a modern browser. Internet access is needed for the first dependency installation. Extract this project into a separate folder. Stop the previous POC Vite process with Ctrl+C before using port 5173.
 
 ```powershell
 .\Start.ps1
 ```
 
-The script creates a Python virtual environment, installs dependencies, builds the React frontend, and starts the local application server.
-
-Open **<http://127.0.0.1:8765>** if the browser does not open automatically. Press `Ctrl+C` in the terminal to stop the server.
-
-### Manual setup
-
-If PowerShell script execution is restricted, run the equivalent commands directly:
+Or run the equivalent commands:
 
 ```powershell
-py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 npm.cmd install
-npm.cmd run build
-.\.venv\Scripts\python.exe server.py
-```
-
-### Development mode
-
-After installing the dependencies, start the backend in one terminal:
-
-```powershell
-.\.venv\Scripts\python.exe server.py --no-browser
-```
-
-In a second terminal, start the Vite development server:
-
-```powershell
+npm.cmd test
 npm.cmd run dev
 ```
 
-Open the URL printed by Vite. API calls are proxied to the Python server on port 8765.
+Open <http://127.0.0.1:5173/>. The application starts empty: import the original PDF reports. Neither Python nor SQLite is needed. The development server serves static application assets and provides Vite hot reload; it does not process financial documents. The port is fixed deliberately because browser data is origin-specific.
 
-## Usage
+## Architecture
 
-1. Open the application and navigate to **דוחות ובקרת נתונים**.
-2. Upload one or more supported PDF reports, or drag them into the import area.
-3. Review the import results, duplicates, and reconciliation issues.
-4. Use the dashboard and global filters to explore the imported records.
-5. Click metrics or chart elements to inspect the underlying transactions.
-6. Define monthly category targets in the budget management screen.
-
-## Project structure
-
-```text
-personal-finance-intelligence/
-├── data/                  # Private local data (excluded from Git)
-├── public/                # Local preview assets
-├── src/
-│   ├── app.js             # React application and interactive screens
-│   ├── engine.js          # Financial analytics and consolidation
-│   ├── main.js            # React entry point
-│   ├── offline.js         # Local preview entry point
-│   └── styles.css         # RTL layout and responsive design
-├── tests/
-│   ├── engine.test.mjs    # Financial engine tests
-│   └── test_parser.py     # PDF extraction and local API tests
-├── parser.py              # PDF parsing, normalization and validation
-├── server.py              # Local HTTP API and SQLite persistence
-├── Start.ps1              # Windows startup script
-├── requirements.txt       # Python dependencies
-├── package.json           # JavaScript dependencies and scripts
-├── vite.config.js         # Frontend development and build configuration
-├── index.html
-└── README.md
+```mermaid
+flowchart TD
+  A[User chooses PDF files] --> B[PDF.js local extraction + worker]
+  B --> C[TypeScript v4 parser]
+  C --> D[IndexedDB: parsed reports and budgets]
+  D --> E[v4 consolidation and financial analytics]
+  E --> F[Existing React dashboard]
+  E --> G[Quarantine and reconciliation view]
+  D <--> H[Versioned local JSON backup]
 ```
 
-## Testing
+- `src/parser.ts` and `src/engine.js`: byte-identical copies of the v4 hardened engine.
+- `src/pdf.ts`: v4 PDF.js adapter; version pinned to 5.7.284. Worker, CMaps, fonts, WASM and ICC assets, where provided by the dependency, are served locally. Limits: 25 MiB per file and 500 pages; OCR and rotated source templates are not supported.
+- `src/import-service.js`: distinguishes expected rejection of an unsupported format/template, a duplicate file, a parsing failure and a storage failure. Each selected file is processed independently. A nonfinancial PDF with an unrecognized template is skipped; malformed, oversized and empty financial files remain explicit rejections.
+- `src/store.js`: database `personal-finance-intelligence`, schema version 1, object stores `reports` (SHA-256 report ID) and `budgets` (category key). Transaction completion is awaited. Concurrent duplicate imports serialize through IndexedDB. Other tabs are notified through BroadcastChannel where available; focusing a tab refreshes its data.
+- `src/backup.js`: versioned, schema-validated local backup and atomic replacement of the two object stores. A restore requires explicit confirmation. Backups contain parsed data, not the PDF file binaries. They are not encrypted or authenticated; accept only trusted local backups.
+- `src/app.js`: original React class components with the API calls replaced by the local service and a quarantine/storage view added. All charts, KPIs, insights and budget comparisons consume v4 consolidated data, not quarantined rows. The underlying source data remains in storage and can be inspected in the reports view. No conflict is automatically resolved.
 
-Run the JavaScript financial engine tests:
+## Validation
 
 ```powershell
 npm.cmd test
 ```
 
-Run the PDF parser and API integration tests:
+94 Node tests passed in the development environment: 85 unchanged v4 checks plus 9 import/backup integration tests. The TypeScript parser and reference comparator passed standalone strict type checking. The real-report replay also passed raw reference parity, with 4,277 original rows, 4,269 included rows, 8 quarantined rows and zero unexplained analytical differences. The strict comparison remains 817/864; all 47 differences have verified attribution. These numbers are a regression baseline, not a declaration of production readiness.
+
+### Native browser storage tests
+
+While Vite is running, open <http://127.0.0.1:5173/tests/storage.html> and click the run button. This suite uses synthetic data and a randomly named, temporary IndexedDB database, separate from all user data. It tests first open, unsupported import, duplicate import, persistence after reconnect, competing writes, backup, transaction rollback, restore and preservation of quarantine evidence. Save `finance-storage-tests.json` to share the synthetic results.
+
+### Manual acceptance
+
+1. Import the original financial PDFs and verify the report counts and reconciliation warnings. If importing the same six successful reports as v4, expect 4,277 extracted rows and 4,269 active rows, with eight quarantined rows.
+2. Import the same file again, and then an unrelated PDF. Confirm that reports and totals do not change. An expected unsupported template is labeled as skipped, while a parsing failure remains an explicit rejection.
+3. Navigate through all six screens, change filters and inspect an isolated receipt. Confirm that source evidence can be viewed but its rows do not enter the dashboard totals.
+4. Set a budget, reload the page, and confirm both the data and the budget are retained. Open a second tab and repeat a same-file import.
+5. Export a backup, remove a report, restore the backup and check totals. Importing an invalid backup must leave the current database intact.
+6. Run `npm.cmd run build` and `npm.cmd run preview`. Production preview uses port 4173, a separate origin with its own data; reimport PDFs or use a trusted backup if needed.
+
+Optional developer replay, using **private** files located outside the repository:
 
 ```powershell
-$env:FINANCE_TEST_PDFS = 'C:\Path\To\Private\PDFs'
-.\.venv\Scripts\python.exe -m unittest discover -s tests -p 'test_*.py'
+npm.cmd run regression -- "C:\Private\pdf-parser-debug-PRIVATE.json" "C:\Private\initial-reports.json"
 ```
 
-The Python integration tests currently depend on the original private PDF fixtures, and the API test also expects the original private seed file. They are not a standalone public test suite. Keep these files outside version control.
+The unchanged v4 regression CLI retains strict reference/source approval checks and may exit 1 for known source discrepancies, extra reports, expected rejections or pending text/classification review. The application import service separately distinguishes unsupported inputs from failures. This does not weaken the strict financial audit.
 
-## Privacy and security
+## Static hosting and limitations
 
-Financial information is processed locally. The Python server binds to `127.0.0.1`, and imported reports are persisted in `data/finance.sqlite3`. Category budget preferences are stored in the browser. No external AI service or cloud account is required.
+`npm.cmd run build` generates the static `dist/` folder using Vite's relative base path. No API proxy is configured. The actual Vite build and React 19/PDF.js integration runtime could not be executed in the development environment because npm DNS resolution failed and Chromium blocked navigation to local HTTP URLs. The native IndexedDB browser suite is supplied for validation on the target machine. No PWA/service worker, production deployment, browser security audit, independent-household validation or cross-browser certification has been completed.
 
-**Never commit personal financial data to Git.** The original distribution contains real financial information in `data/initial-reports.json`. Remove that file from any public distribution and verify that it has not been committed. The application supports an empty database on first launch, so public installations can import their own reports.
+The previous Python/SQLite application and any earlier POC are unchanged. Old databases and budgets are not automatically migrated. Reimport source PDFs to use the new parser. The older `initial-reports.json` is a regression reference, not an application backup. IndexedDB data is bound to the protocol, host, port and browser profile; changing origin or clearing site data can make it unavailable. GitHub Pages hosting and offline PWA support are separate validation steps before publishing. Only trusted site scripts should have access to the origin containing this data.
 
-At minimum, keep the following paths excluded in `.gitignore`:
-
-```gitignore
-data/
-*.pdf
-.venv/
-node_modules/
-dist/
-__pycache__/
-*.pyc
-```
-
-If sensitive files were previously committed, ignoring them does not remove them from Git history. Do not publish the repository until its history has been checked. Avoid publishing screenshots containing real financial or household information.
-
-This application is intended for single-user, local operation. The database is not encrypted by the application, and the server is not intended for public network exposure or multi-user hosting without additional security controls.
-
-## Current limitations
-
-- Credit-card settlement entries can be analyzed as aggregate charges, but merchant-level card transactions and installment schedules require source reports containing those details.
-- Incomplete reporting periods restrict some comparisons and forecasts.
-- Automated classifications and statistical insights are aids to financial review, not professional accounting or financial advice.
-- The supplied distribution was tested with its local preview runtime and original report fixtures; the modern npm build must be verified after dependency installation. The bundled React 16 preview is not the recommended production frontend.
-
----
-
-**Personal Finance Intelligence — Understand your spending. Make informed decisions.**
+Do not commit real PDFs, backups, regression debug logs, reference data or databases. This repository does not assign a new project license.
